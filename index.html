@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Produk & Pencapaian Karyawan</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f6f9;
+      margin: 0;
+      padding: 0;
+    }
+    nav {
+      background: #007BFF;
+      padding: 10px;
+      text-align: center;
+    }
+    nav a {
+      color: #fff;
+      text-decoration: none;
+      margin: 0 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .container {
+      max-width: 1000px;
+      margin: auto;
+      padding: 20px;
+    }
+    h1 {
+      color: #333;
+    }
+    p {
+      color: #666;
+    }
+    /* Table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 30px 0;
+      background: #fff;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    table, th, td {
+      border: 1px solid #000;
+    }
+    th, td {
+      padding: 10px;
+      text-align: center;
+    }
+    th {
+      background-color: #007BFF;
+      color: white;
+    }
+    /* Produk card */
+    .produk-list {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 20px;
+    }
+    .produk-card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 20px;
+      width: 200px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      text-align: center;
+      transition: transform 0.2s ease-in-out;
+    }
+    .produk-card:hover { transform: scale(1.05); }
+    .produk-card h2 { font-size: 18px; margin-bottom: 10px; color: #222; }
+    .produk-card p { font-size: 14px; color: #555; margin-bottom: 15px; }
+    .qrcode { margin-top: 10px; }
+    /* Hide by default */
+    .page { display: none; }
+    .active { display: block; }
+  </style>
+</head>
+<body>
+  <nav>
+    <a onclick="showPage('produkPage')">📦 Scan Barcode</a>
+    <a onclick="showPage('karyawanPage')">📊 Pencapaian Karyawan</a>
+  </nav>
+
+  <div class="container">
+    <!-- Halaman Produk -->
+    <div id="produkPage" class="page active">
+      <h1>📦 Daftar Produk dengan QR Code</h1>
+      <p>Scan QR Code di bawah menggunakan HP untuk melihat detail produk.</p>
+      <div id="produkList" class="produk-list"></div>
+    </div>
+
+    <!-- Halaman Karyawan -->
+    <div id="karyawanPage" class="page">
+      <h1>📊 Tabel Pencapaian Karyawan</h1>
+      <table id="employeeTable">
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Nama</th>
+            <th>Target</th>
+            <th>Output</th>
+            <th>Persentase (%)</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <h2>Grafik Pencapaian</h2>
+      <canvas id="chart" width="600" height="300"></canvas>
+    </div>
+  </div>
+
+  <script>
+    // Fungsi navigasi
+    function showPage(id) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    /* Produk + QR */
+    const produk = [
+      { nama: "Indomie Kari", berat: 100, status: "Oke" },
+      { nama: "Indomie Soto", berat: 500, status: "Reject" },
+      { nama: "Indomie Goreng", berat: 600, status: "Oke" },
+      { nama: "Sarimi", berat: 400, status: "Reject" },
+      { nama: "Supermi", berat: 200, status: "Oke" }
+    ];
+    const produkList = document.getElementById("produkList");
+    produk.forEach((p, i) => {
+      const card = document.createElement("div");
+      card.className = "produk-card";
+      card.innerHTML = `
+        <h2>${p.nama}</h2>
+        <p><strong>Berat:</strong> ${p.berat} kg <br><strong>Status:</strong> ${p.status}</p>
+        <div id="qrcode-${i}" class="qrcode"></div>
+      `;
+      produkList.appendChild(card);
+      new QRCode("qrcode-" + i, { text: JSON.stringify(p), width: 120, height: 120 });
+    });
+
+    /* Data Karyawan */
+    const data = [
+      { nama: "Abdul", target: 1000000, output: 960000 },
+      { nama: "Budi", target: 1000000, output: 420000 },
+      { nama: "Beni", target: 1000000, output: 1100000 },
+      { nama: "Rian", target: 1000000, output: 950000 },
+      { nama: "Romi", target: 1000000, output: 1000500 },
+      { nama: "Farhan", target: 1000000, output: 550000 },
+      { nama: "Krisna", target: 1000000, output: 953000 },
+      { nama: "Fajar", target: 1000000, output: 1053000 },
+      { nama: "Heri", target: 1000000, output: 876300 },
+      { nama: "Nopri", target: 1000000, output: 300000 },
+      { nama: "Dermawan", target: 1000000, output: 989000 }
+    ];
+    data.forEach(d => d.persen = (d.output / d.target * 100).toFixed(2));
+    data.sort((a, b) => b.persen - a.persen);
+
+    const tbody = document.querySelector("#employeeTable tbody");
+    data.forEach((d, i) => {
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td>${i + 1}</td>
+        <td>${d.nama}</td>
+        <td>${d.target.toLocaleString()}</td>
+        <td>${d.output.toLocaleString()}</td>
+        <td>${d.persen}%</td>
+      `;
+      tbody.appendChild(row);
+
+      // ✅ Pop-up alert jika pencapaian <= 50%
+      if (d.persen <= 50) {
+        alert("⚠️ Notifikasi: " + d.nama + " hanya mencapai " + d.persen + "%");
+      }
+    });
+
+    // Grafik Chart.js
+    const ctx = document.getElementById('chart').getContext('2d');
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: data.map(d => d.nama),
+        datasets: [{
+          label: 'Persentase Pencapaian',
+          data: data.map(d => d.persen),
+          backgroundColor: data.map(d => d.persen <= 50 ? 'red' : 'green')
+        }]
+      },
+      options: { scales: { y: { beginAtZero: true, max: 120 } } }
+    });
+  </script>
+</body>
+</html>
